@@ -63,7 +63,7 @@ export function Despensa() {
       </div>
       <p class="nota-gris">
         Se llena sola con los tickets y con «Terminar compra», y se descuenta al
-        marcar una cena como hecha. Lo que gastes por tu cuenta, con «−1».
+        marcar una receta como hecha. Lo que gastes por tu cuenta, con «−1».
         Cuando queda un tercio (de 6 latas, 2) lo paso a la lista. Nunca será
         exacta: corrígela cuando veas algo mal.
       </p>

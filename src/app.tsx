@@ -9,12 +9,12 @@ import { useLocation } from './router'
 
 const TABS = [
   { path: '/', label: 'Lista', icon: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01' },
-  { path: '/cenas', label: 'Cenas', icon: 'M4 13h16a8 8 0 0 1-16 0zM12 9V5M8 9V7M16 9V7' },
+  { path: '/recetas', label: 'Recetas', icon: 'M4 13h16a8 8 0 0 1-16 0zM12 9V5M8 9V7M16 9V7' },
   { path: '/catalogo', label: 'Catálogo', icon: 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z' },
   { path: '/despensa', label: 'Despensa', icon: 'M5 4h14v16H5zM5 10h14M5 15h14M10 7h4' },
   { path: '/mis', label: 'Mis productos', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z' },
 ]
-const TITULOS: Record<string, string> = { '/': 'Lista', '/cenas': 'Cenas', '/catalogo': 'Catálogo', '/despensa': 'Despensa', '/mis': 'Mis productos', '/plan': 'Plan', '/ajustes': 'Ajustes', '/dudas': 'Ticket', '/gasto': 'Gasto', '/mercadona': 'Mercadona', '/comido': 'Qué comes' }
+const TITULOS: Record<string, string> = { '/': 'Lista', '/cenas': 'Recetas', '/recetas': 'Recetas', '/receta': 'Receta', '/cena': 'Receta', '/catalogo': 'Catálogo', '/despensa': 'Despensa', '/mis': 'Mis productos', '/plan': 'Plan', '/ajustes': 'Ajustes', '/dudas': 'Ticket', '/gasto': 'Gasto', '/mercadona': 'Mercadona', '/comido': 'Qué comes' }
 
 function useActualizar() {
   const [hay, setHay] = useState(false)
@@ -88,8 +88,8 @@ function DialogoValorar() {
     cerrar()
   }
   return (
-    <Dialogo titulo="¿Qué tal la cena?" cerrar={cerrar}>
-      <p>{r?.titulo}. Solo te lo pregunto esta vez; luego lo puedes cambiar en la cena.</p>
+    <Dialogo titulo="¿Qué tal estaba?" cerrar={cerrar}>
+      <p>{r?.titulo}. Solo te lo pregunto esta vez; luego lo puedes cambiar en la receta.</p>
       <div class="botones columna">
         <button class="boton" onClick={() => elige(1)}>👍 Me ha gustado</button>
         <button class="boton" onClick={() => elige(-1)}>👎 No me ha gustado</button>
@@ -150,7 +150,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
       )}
       <nav class="pestanas-abajo">
         {TABS.map((tab) => {
-          const on = raiz === tab.path
+          const on = raiz === tab.path || (tab.path === '/recetas' && ['/cenas', '/receta', '/cena', '/plan'].includes(raiz))
           return (
             <button key={tab.path} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined} onClick={() => loc.route(tab.path, true)}>
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">

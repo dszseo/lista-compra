@@ -29,6 +29,8 @@ const rutas = [
   { pattern: '/', component: Lista },
   { pattern: '/cenas', component: Cenas },
   { pattern: '/cena/:id', component: Cena },
+  { pattern: '/recetas', component: Cenas },
+  { pattern: '/receta/:id', component: Cena },
   { pattern: '/plan', component: Plan },
   { pattern: '/catalogo', component: Catalogo },
   { pattern: '/producto/:id', component: Producto },

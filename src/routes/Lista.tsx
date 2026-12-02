@@ -20,7 +20,7 @@ export function ordenZonas(): string[] {
 function Fila({ id, it, online }: { id: string; it: ItemLista; online: boolean }) {
   const d = datos.value
   const nCenas = it.cenas?.filter((r) => d.recetas[r]).length || 0
-  const nota = [it.nota, nCenas > 1 ? `para ${nCenas} cenas` : nCenas === 1 ? `para ${d.recetas[it.cenas!.find((r) => d.recetas[r])!].titulo.toLowerCase()}` : ''].filter(Boolean).join(' · ')
+  const nota = [it.nota, nCenas > 1 ? `para ${nCenas} recetas` : nCenas === 1 ? `para ${d.recetas[it.cenas!.find((r) => d.recetas[r])!].titulo.toLowerCase()}` : ''].filter(Boolean).join(' · ')
   const url = online ? enlaceMercadona(id) : null
   return (
     <li class={'item' + (it.cogido ? ' cogido' : '')}>
@@ -184,7 +184,7 @@ export function Lista() {
         </span>
       </div>
 
-      {!items.length && <Vacio>La lista está vacía. Escribe arriba lo que necesitas o añade una cena desde «Cenas».</Vacio>}
+      {!items.length && <Vacio>La lista está vacía. Escribe arriba lo que necesitas o añade una receta desde «Recetas».</Vacio>}
       {items.length > 0 && !visibles.length && <Vacio>Nada en la lista con «{q}». Toca una sugerencia para añadirlo.</Vacio>}
 
       {zonas.map((z) => {

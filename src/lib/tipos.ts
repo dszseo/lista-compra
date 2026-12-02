@@ -53,6 +53,7 @@ export interface Ingrediente {
 export interface Receta {
   titulo: string
   tipo: 'micro' | 'cocina'
+  para?: 'comer' | 'cenar' | 'las dos' // comida más completa, cena más ligera
   minutos?: number
   orden?: number
   sal?: string

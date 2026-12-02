@@ -7,9 +7,10 @@ import { encaja, palabras } from '../lib/texto'
 import type { Receta } from '../lib/tipos'
 import { navigate } from '../router'
 
-type Filtro = 'todas' | 'tengo' | 'micro' | 'cocina' | 'sal' | 'fav'
+type Filtro = 'todas' | 'tengo' | 'comer' | 'cenar' | 'micro' | 'cocina' | 'sal' | 'fav'
 
 const TIPO = { micro: 'Microondas', cocina: 'Cocinando' }
+const PARA = { comer: 'para comer', cenar: 'para cenar', 'las dos': 'para comer o cenar' }
 
 function textoReceta(r: Receta) {
   return palabras([r.titulo, r.detalle, ...r.ingredientes.map((i) => i.nombre)].join(' '))
@@ -71,6 +72,7 @@ export function Cenas() {
   const ocultas = todas.filter(([id]) => recetaOculta(id, d))
   let xs = todas.filter(([id]) => !recetaOculta(id, d))
   if (b.length) xs = xs.filter(([, r]) => encaja(b, textoReceta(r)))
+  if (filtro === 'comer' || filtro === 'cenar') xs = xs.filter(([, r]) => !r.para || r.para === 'las dos' || r.para === filtro)
   if (filtro === 'micro' || filtro === 'cocina') xs = xs.filter(([, r]) => r.tipo === filtro)
   if (filtro === 'sal') xs = xs.filter(([, r]) => (r.salG ?? 9) <= 1)
   if (filtro === 'fav') xs = xs.filter(([id]) => d.valoraciones[id]?.valor === 1).sort((a, z) => vecesHecha(z[0], d).veces - vecesHecha(a[0], d).veces)
@@ -82,10 +84,11 @@ export function Cenas() {
     const { veces } = vecesHecha(id, d)
     return (
       <article key={id} class="tarjeta receta">
-        <button class="tarjeta-cabeza" onClick={() => navigate('/cena/' + id)}>
+        <button class="tarjeta-cabeza" onClick={() => navigate('/receta/' + id)}>
           <h3>{r.titulo}</h3>
           <span class="meta">
             {TIPO[r.tipo]}
+            {r.para ? ` · ${PARA[r.para]}` : ''}
             {r.minutos ? ` · ${r.minutos} min` : ''}
             {veces ? ` · hecha ${veces} ${veces === 1 ? 'vez' : 'veces'}` : ''}
             {v?.valor === 1 ? ' · 👍' : ''}
@@ -108,13 +111,15 @@ export function Cenas() {
   return (
     <div class="pantalla">
       <div class="fijo">
-        <Buscador q={q} setQ={setQ} placeholder="Buscar cena o ingrediente…" />
+        <Buscador q={q} setQ={setQ} placeholder="Buscar receta o ingrediente…" />
       </div>
       <div class="filtros">
         {(
           [
             ['todas', 'Todas'],
-            ['tengo', '¿Qué ceno con lo que tengo?'],
+            ['tengo', '¿Qué hago con lo que tengo?'],
+            ['comer', 'Para comer'],
+            ['cenar', 'Para cenar'],
             ['micro', 'Microondas'],
             ['cocina', 'Cocinando'],
             ['sal', 'Menos sal'],
@@ -132,7 +137,7 @@ export function Cenas() {
 
       {filtro === 'tengo' ? (
         <>
-          <p class="nota-gris">Con lo que hay en la despensa. Si algo no lo tienes, pulsa «No tengo» o «No»: va a la lista y quito las cenas que lo llevan.</p>
+          <p class="nota-gris">Con lo que hay en la despensa. Si algo no lo tienes, pulsa «No tengo» o «No»: va a la lista y quito las recetas que lo llevan.</p>
           {(() => {
             const ya = conFaltan.filter((c) => c.faltan.length === 0)
             // solo si lo demás lo tienes: una cena de un solo producto que te falta no «le falta una cosa», le falta entera
@@ -156,7 +161,7 @@ export function Cenas() {
         </>
       ) : (
         <>
-          {!xs.length && <Vacio>{b.length ? `Ninguna cena con «${q}».` : 'No hay cenas con ese filtro.'}</Vacio>}
+          {!xs.length && <Vacio>{b.length ? `Ninguna receta con «${q}».` : 'No hay recetas con ese filtro.'}</Vacio>}
           {[...new Set(xs.map(([, r]) => r.tipo))].map((t) => (
             <section key={t} class="zona">
               <h2>{TIPO[t]}</h2>
@@ -171,7 +176,7 @@ export function Cenas() {
           <summary>No te las propongo ({ocultas.length})</summary>
           {ocultas.map(([id, r]) => (
             <div key={id} class="fila-oculta">
-              <button class="enlace-texto" onClick={() => navigate('/cena/' + id)}>
+              <button class="enlace-texto" onClick={() => navigate('/receta/' + id)}>
                 {r.titulo}
               </button>
               <span class="nota-gris">{recetaOculta(id, d)}</span>
@@ -186,7 +191,7 @@ export function Cenas() {
 export function Cena({ id }: { id: string }) {
   const d = datos.value
   const r = d.recetas[id]
-  if (!r) return <Vacio>Esta cena ya no está.</Vacio>
+  if (!r) return <Vacio>Esta receta ya no está.</Vacio>
   const v = d.valoraciones[id]
   const { veces, ultima } = vecesHecha(id, d)
   const oculta = recetaOculta(id, d)
@@ -254,15 +259,16 @@ export function Plan() {
         ← Volver
       </button>
       <h2 class="titulo-grande">Plan de la semana</h2>
-      <p class="nota-gris">Marca las cenas de la semana. Con un botón va todo a la lista, sin repetir nada y preguntando lo de la despensa.</p>
+      <p class="nota-gris">Marca las comidas y cenas de la semana. Con un botón va todo a la lista, sin repetir nada y preguntando lo de la despensa.</p>
       <ul class="items">
         {recs.map(([rid, r]) => (
           <li key={rid} class="item">
             <input type="checkbox" class="casilla" checked={plan.includes(rid)} aria-label={r.titulo} onChange={(e) => cambia(rid, (e.target as HTMLInputElement).checked)} />
-            <button class="item-texto" onClick={() => navigate('/cena/' + rid)}>
+            <button class="item-texto" onClick={() => navigate('/receta/' + rid)}>
               <span class="item-nombre">{r.titulo}</span>
               <span class="item-nota">
                 {TIPO[r.tipo]}
+            {r.para ? ` · ${PARA[r.para]}` : ''}
                 {r.sal ? ` · sal ${r.sal}` : ''}
               </span>
             </button>
@@ -271,7 +277,7 @@ export function Plan() {
       </ul>
       <div class="botones-fila">
         <button class="boton principal" disabled={!plan.length} onClick={() => añadirRecetas(plan)}>
-          Añadir las {plan.length || ''} cenas a la lista
+          Añadir las {plan.length || ''} recetas a la lista
         </button>
         <button class="boton" disabled={!plan.length} onClick={() => escribe([{ col: 'plan', id: 'semana', data: { recetas: [], fecha: Date.now() } }])}>
           Vaciar el plan

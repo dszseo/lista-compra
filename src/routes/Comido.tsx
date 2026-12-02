@@ -28,7 +28,7 @@ export function Comido() {
         ← Volver
       </button>
       <h2 class="titulo-grande">Cuéntame qué comes</h2>
-      <p class="nota-gris">Por encima y cuando te acuerdes: desayunos, comidas, cafés, lo que picas… No hace falta apuntarlo todo ni todos los días. Cada cierto tiempo lo miro junto con las cenas y los tickets y te digo qué mejorar.</p>
+      <p class="nota-gris">Por encima y cuando te acuerdes: desayunos, comidas, cafés, lo que picas… No hace falta apuntarlo todo ni todos los días. Cada cierto tiempo lo miro junto con las recetas que haces y los tickets y te digo qué mejorar.</p>
       <div class="caja comido">
         <textarea
           rows={4}

@@ -211,7 +211,7 @@ export function Producto({ id }: { id: string }) {
       </div>
       {i.u && i.u >= 2 && !i.larga && <Aviso id={id} u={i.u} un={i.un || 'ud.'} />}
       {dura && <p class="meta">Por tus tickets, un envase te dura unos {dura} días.</p>}
-      {i.larga && <p class="nota-gris">Dura meses: las cenas no lo descuentan y, si no sé si te queda, te pregunto.</p>}
+      {i.larga && <p class="nota-gris">Dura meses: las recetas no lo descuentan y, si no sé si te queda, te pregunto.</p>}
 
       <h3>¿Te gusta?</h3>
       <div class="botones-fila">
@@ -263,7 +263,7 @@ export function Producto({ id }: { id: string }) {
           <ul class="enlaces">
             {enRecetas.map(([rid, r]) => (
               <li key={rid}>
-                <button class="enlace-texto" onClick={() => navigate('/cena/' + rid)}>
+                <button class="enlace-texto" onClick={() => navigate('/receta/' + rid)}>
                   {r.titulo}
                 </button>
               </li>
