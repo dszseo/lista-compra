@@ -1,12 +1,95 @@
 import type { Col, Colecciones, Ingrediente, ItemDespensa, ItemLista } from './tipos'
 
 /** Lo mínimo que hace falta saber de un producto (del catálogo o escrito a mano). */
-export interface Info { nombre: string; zona: string; larga: boolean }
+export interface Info {
+  nombre: string
+  zona: string
+  larga: boolean
+  u?: number // unidades que trae cada envase (6 latas), si son más de una
+  un?: string // cómo se llaman esas unidades («latas»)
+}
 export type InfoFn = (id: string) => Info
 export type Cambio = { col: Col; id: string; data: unknown | null }
 
-/** Por debajo de esto, lo que queda de un envase cuenta como acabado. */
+/** Lo mínimo que tiene que quedar de un envase para dar una receta por posible. */
 export const RESTO_MINIMO = 0.25
+/** Por debajo de esto (en envases) ya no queda nada. */
+const NADA = 0.01
+
+/** Cuántas unidades sueltas avisan de que queda poco: un tercio del envase (6 latas → 2,
+ *  3 o 4 → 1), o lo que haya puesto el usuario en la ficha. */
+export function avisoUnidades(id: string, d: Colecciones, info: InfoFn): number | null {
+  const propio = d.ajustes.avisos?.porId?.[id]
+  if (propio != null) return propio
+  const u = info(id).u
+  return u && u >= 2 ? Math.max(1, Math.round(u / 3)) : null
+}
+
+/** Umbral en envases: con esto o menos, queda poco y toca comprar. */
+export function umbral(id: string, d: Colecciones, info: InfoFn): number {
+  const u = info(id).u
+  const a = avisoUnidades(id, d, info)
+  if (a != null) return a / (u && u >= 2 ? u : 1)
+  return 1 / 3
+}
+
+export function quedaPoco(id: string, unidades: number | null | undefined, d: Colecciones, info: InfoFn): boolean {
+  return unidades != null && unidades > NADA && unidades <= umbral(id, d, info) + 1e-6
+}
+
+/** «quedan 2 latas», «queda 1 lata»; si no se sabe cuántas trae el envase, null. */
+export function textoQuedan(id: string, unidades: number | null | undefined, info: InfoFn): string | null {
+  const { u, un } = info(id)
+  if (unidades == null || !u || u < 2) return null
+  const n = Math.round(unidades * u)
+  if (n <= 0) return null
+  return `${n === 1 ? 'queda' : 'quedan'} ${n} ${nombreUnidad(un || 'ud.', n)}`
+}
+
+const SINGULAR: Record<string, string> = { botellines: 'botellín', 'ud.': 'ud.', uds: 'ud.' }
+export function nombreUnidad(un: string, n: number): string {
+  if (n !== 1) return un
+  if (SINGULAR[un]) return SINGULAR[un]
+  return un.split(' ').map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)).join(' ')
+}
+
+/** Lo que se gasta de una vez con «−1»: una unidad suelta (una lata) o un envase entero. */
+export function unaUnidad(id: string, info: InfoFn): number {
+  const u = info(id).u
+  return u && u >= 2 ? 1 / u : 1
+}
+
+/** Resta lo gastado; si se acaba, a agotado y a la lista; si cruza el aviso, a la lista
+ *  con «te quedan 2 latas». */
+export function gasta(id: string, cuanto: number, d: Colecciones, info: InfoFn, ahora: number, origen: ItemLista['origen'] = 'auto'): { cambios: Cambio[]; añadido: boolean; acabado: boolean } {
+  const x = d.despensa[id]
+  const i = info(id)
+  const antes = x?.estado === 'tengo' ? (x.unidades ?? 1) : 0
+  const queda = Math.max(0, Math.round((antes - cuanto) * 1000) / 1000)
+  const it = d.lista[id]
+  const libre = !vetado(id, d) && !(it && !it.cogido)
+  const cambios: Cambio[] = []
+  if (queda <= NADA) {
+    cambios.push({ col: 'despensa', id, data: { nombre: x?.nombre || i.nombre, zona: x?.zona || i.zona, estado: 'agotado', unidades: 0, larga: x?.larga ?? i.larga, fecha: ahora } satisfies ItemDespensa })
+    if (libre) cambios.push({ col: 'lista', id, data: nuevoItem(id, info, origen, ahora) })
+    return { cambios, añadido: libre, acabado: true }
+  }
+  cambios.push({ col: 'despensa', id, data: { ...(x as ItemDespensa), nombre: x?.nombre || i.nombre, zona: x?.zona || i.zona, estado: 'tengo', unidades: queda, fecha: ahora } })
+  const cruza = libre && quedaPoco(id, queda, d, info) && !quedaPoco(id, antes, d, info)
+  if (cruza) cambios.push({ col: 'lista', id, data: nuevoItem(id, info, origen, ahora, { nota: 'te ' + (textoQuedan(id, queda, info) || 'queda poco') }) })
+  return { cambios, añadido: cruza, acabado: false }
+}
+
+/** «Queda poco»: a la lista ya, sin tocar lo que hay. */
+export function marcaQuedaPoco(id: string, d: Colecciones, info: InfoFn, ahora: number): { cambios: Cambio[]; añadido: boolean } {
+  const x = d.despensa[id]
+  const r = añadeALista(id, d, info, 'despensa', ahora)
+  if (!r.yaEstaba) {
+    const t = x?.estado === 'tengo' ? textoQuedan(id, x.unidades, info) : null
+    ;(r.cambios[0].data as ItemLista).nota = 'te ' + (t || 'queda poco')
+  }
+  return { cambios: r.cambios, añadido: !r.yaEstaba }
+}
 
 export function vetado(id: string, d: Colecciones): boolean {
   return d.gustos[id]?.valor === -1
@@ -112,8 +195,8 @@ export function planAñadir(recetaIds: string[], d: Colecciones, info: InfoFn, a
 }
 
 /**
- * «La he hecho»: descuenta de la despensa lo que gasta la receta. Lo que se acaba
- * (queda menos de un cuarto de envase) pasa a agotado y se añade solo a la lista,
+ * «La he hecho»: descuenta de la despensa lo que gasta la receta. Lo que se acaba pasa
+ * a agotado y lo que baja de un tercio (6 latas → quedan 2) se añade solo a la lista,
  * salvo que esté vetado o ya esté en la lista. Lo de despensa larga no se descuenta.
  */
 export function consumir(recetaId: string, d: Colecciones, info: InfoFn, ahora: number, idHecha: string): { cambios: Cambio[]; añadidos: string[]; acabados: string[] } {
@@ -126,20 +209,10 @@ export function consumir(recetaId: string, d: Colecciones, info: InfoFn, ahora: 
     const x = d.despensa[ing.id]
     const larga = ing.cantidad === 0 || info(ing.id).larga || !!x?.larga
     if (larga) continue
-    const antes = x?.estado === 'tengo' ? (x.unidades ?? 1) : 0
-    const queda = Math.round((antes - ing.cantidad) * 100) / 100
-    const i = info(ing.id)
-    if (queda < RESTO_MINIMO) {
-      cambios.push({ col: 'despensa', id: ing.id, data: { nombre: x?.nombre || i.nombre, zona: x?.zona || i.zona, estado: 'agotado', unidades: 0, fecha: ahora } satisfies ItemDespensa })
-      acabados.push(ing.id)
-      const it = d.lista[ing.id]
-      if (!vetado(ing.id, d) && !(it && !it.cogido)) {
-        cambios.push({ col: 'lista', id: ing.id, data: nuevoItem(ing.id, info, 'auto', ahora) })
-        añadidos.push(ing.id)
-      }
-    } else {
-      cambios.push({ col: 'despensa', id: ing.id, data: { ...(x as ItemDespensa), unidades: queda, fecha: ahora } })
-    }
+    const r = gasta(ing.id, ing.cantidad, d, info, ahora)
+    cambios.push(...r.cambios)
+    if (r.acabado) acabados.push(ing.id)
+    if (r.añadido) añadidos.push(ing.id)
   }
   return { cambios, añadidos, acabados }
 }
@@ -198,31 +271,84 @@ export function compradosMap(d: Colecciones): Map<string, { veces: number; ultim
 
 const DIA = 86400_000
 
-/** «Te suele tocar»: productos comprados 3 veces o más cuyo intervalo habitual ya se ha cumplido. */
-export function costumbre(d: Colecciones, hoy: number): { id: string; cada: number; hace: number }[] {
-  const fechas = new Map<string, Set<string>>()
-  const pon = (id: string, f: string) => fechas.set(id, (fechas.get(id) || new Set()).add(f))
-  for (const c of Object.values(d.compras)) for (const l of c.lineas) if (l.id) pon(l.id, c.fecha)
+export interface Toca {
+  id: string
+  por: 'acabado' | 'poco' | 'ritmo'
+  texto: string
+  dias?: number // ritmo: lo que te dura un envase
+}
+
+/** Compras de cada producto: fecha → envases (de los tickets y de las dudas resueltas). */
+export function comprasPorProducto(d: Colecciones): Map<string, Map<string, number>> {
+  const m = new Map<string, Map<string, number>>()
+  const pon = (id: string, f: string, q: number) => {
+    const x = m.get(id) || new Map<string, number>()
+    x.set(f, (x.get(f) || 0) + (q > 0 ? q : 1))
+    m.set(id, x)
+  }
+  for (const c of Object.values(d.compras)) for (const l of c.lineas) if (l.id) pon(l.id, c.fecha, l.cantidad)
   for (const du of Object.values(d.dudas)) {
     const e = d.emparejados[du.emparejado]
     const c = d.compras[du.compra]
-    if (e?.id.startsWith('m') && c) pon(e.id, c.fecha)
+    if (e?.id.startsWith('m') && c) pon(e.id, c.fecha, du.cantidad)
   }
-  const res: { id: string; cada: number; hace: number }[] = []
-  for (const [id, set] of fechas) {
-    if (set.size < 3 || vetado(id, d)) continue
-    const f = [...set].sort().map((s) => Date.parse(s))
-    const intervalos = f.slice(1).map((x, i) => (x - f[i]) / DIA).sort((a, b) => a - b)
-    const cada = Math.round(intervalos[Math.floor(intervalos.length / 2)])
-    const hace = Math.floor((hoy - f[f.length - 1]) / DIA)
-    if (cada < 1 || hace < cada) continue
-    const it = d.lista[id]
-    if (it && !it.cogido) continue
+  return m
+}
+
+/** Días que te dura un envase, aprendido de los tickets (mediana entre compras, dividida
+ *  por lo que compraste). Con dos compras ya da una idea; con más, afina. */
+export function ritmo(fechas: Map<string, number>): { dias: number; ultima: number; cuanto: number } | null {
+  const f = [...fechas.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, q]) => ({ t: Date.parse(k), q }))
+  if (f.length < 2) return null
+  const xs = f.slice(1).map((x, i) => (x.t - f[i].t) / DIA / f[i].q).sort((a, b) => a - b)
+  const dias = xs[Math.floor(xs.length / 2)]
+  if (!(dias >= 1)) return null
+  const u = f[f.length - 1]
+  return { dias, ultima: u.t, cuanto: u.q }
+}
+
+/**
+ * «Creo que ya toca»: lo que conviene comprar y no está en la lista, para que lo revise el
+ * usuario. Sale de la despensa (se acabó, queda poco) y del ritmo al que gasta cada cosa.
+ * Lo que aparta con «Ahora no» no vuelve a salir hasta la fecha guardada en ajustes.aplazados.
+ */
+export function creoQueToca(d: Colecciones, info: InfoFn, hoy: number): Toca[] {
+  const aplazado = d.ajustes.aplazados?.porId || {}
+  const fuera = (id: string) => vetado(id, d) || (d.lista[id] && !d.lista[id].cogido) || (aplazado[id] || 0) > hoy
+  const res: (Toca & { peso: number })[] = []
+  const vistos = new Set<string>()
+  for (const [id, x] of Object.entries(d.despensa)) {
+    if (fuera(id)) continue
+    if (x.estado === 'agotado' && hoy - x.fecha < 60 * DIA) {
+      res.push({ id, por: 'acabado', texto: `Se acabó el ${new Date(x.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`, peso: 0 })
+      vistos.add(id)
+    } else if (x.estado === 'tengo' && quedaPoco(id, x.unidades, d, info)) {
+      res.push({ id, por: 'poco', texto: 'Te ' + (textoQuedan(id, x.unidades, info) || 'queda poco'), peso: 1 })
+      vistos.add(id)
+    }
+  }
+  for (const [id, fechas] of comprasPorProducto(d)) {
+    if (vistos.has(id) || fuera(id) || d.despensa[id]?.estado === 'agotado') continue
+    const r = ritmo(fechas)
+    if (!r) continue
     const x = d.despensa[id]
-    if (x?.estado === 'tengo' && hoy - x.fecha < cada * DIA) continue
-    res.push({ id, cada, hace })
+    // lo que queda: lo de la despensa si es de después de la última compra (la ha tocado
+    // un ticket, una cena o el −1), y si no, lo que compró; menos lo gastado desde entonces
+    const desde = x?.estado === 'tengo' && x.unidades != null && x.fecha >= r.ultima ? x : null
+    const queda = desde ? desde.unidades! - (hoy - desde.fecha) / DIA / r.dias : r.cuanto - (hoy - r.ultima) / DIA / r.dias
+    if (queda > umbral(id, d, info) + 1e-6) continue
+    const { u, un } = info(id)
+    const dura = Math.max(1, Math.round(r.dias))
+    const que = u && u >= 2 ? `${u} ${un || 'ud.'} te duran` : 'Un envase te dura'
+    res.push({ id, por: 'ritmo', texto: `${que} unos ${dura} días; calculo que te queda poco`, dias: r.dias, peso: 2 + queda })
   }
-  return res.sort((a, b) => b.hace / b.cada - a.hace / a.cada).slice(0, 6)
+  return res.sort((a, b) => a.peso - b.peso).slice(0, 10).map(({ peso: _, ...t }) => t)
+}
+
+/** Hasta cuándo no se vuelve a proponer algo apartado con «Ahora no». */
+export function aplazarHasta(t: Toca, hoy: number): number {
+  const dias = t.por === 'ritmo' && t.dias ? Math.max(3, Math.round(t.dias / 3)) : 7
+  return hoy + dias * DIA
 }
 
 /** Recetas que no se proponen: 👎, «no la repetiría» o con un ingrediente vetado. */

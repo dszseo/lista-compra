@@ -10,7 +10,7 @@ import type { Col, ItemLista } from './tipos'
 export function info(id: string): L.Info {
   const p = prod(id)
   const d = datos.value
-  if (p) return { nombre: p.n, zona: p.z, larga: !!p.l }
+  if (p) return { nombre: p.n, zona: p.z, larga: !!p.l, u: p.u, un: p.un }
   const x = d.lista[id] || d.despensa[id] || d.habituales[id]
   if (x) return { nombre: x.nombre, zona: x.zona, larga: !!(x as { larga?: boolean }).larga }
   const rev = d.revisados[id]
@@ -86,6 +86,39 @@ export function terminarCompra(): void {
 export function seAcabo(id: string, como = 'Se ha acabado'): void {
   const { cambios, añadido } = L.seAcabo(id, datos.value, info, Date.now())
   aplica(cambios, `${como}: ${nombre(id)}${añadido ? '. Añadido a la lista' : ''}`)
+}
+
+/** «−1»: he gastado una (una lata, o el envase si no se sabe cuántas trae). */
+export function gastaUna(id: string): void {
+  const { cambios, añadido, acabado } = L.gasta(id, L.unaUnidad(id, info), datos.value, info, Date.now(), 'despensa')
+  const x = cambios[0].data as { unidades: number }
+  const queda = acabado ? 'se acabó' : L.textoQuedan(id, x.unidades, info) || ''
+  aplica(cambios, `${nombre(id)}: ${queda || 'una menos'}${añadido ? '. Añadido a la lista' : ''}`)
+}
+
+export function quedaPoco(id: string): void {
+  const { cambios, añadido } = L.marcaQuedaPoco(id, datos.value, info, Date.now())
+  if (!añadido) toast(`${nombre(id)} ya está en la lista`)
+  else aplica(cambios, `A la lista: ${nombre(id)}`)
+}
+
+/** Guarda un valor por producto en un documento de ajustes («avisos», «aplazados»). */
+function ajustePorId(doc: string, id: string, valor: number | null): L.Cambio {
+  const a = datos.value.ajustes[doc] || {}
+  const porId = { ...(a.porId || {}) }
+  if (valor == null) delete porId[id]
+  else porId[id] = valor
+  // lo aplazado que ya pasó no hace falta guardarlo
+  if (doc === 'aplazados') for (const [k, v] of Object.entries(porId)) if (v < Date.now()) delete porId[k]
+  return { col: 'ajustes', id: doc, data: { ...a, porId } }
+}
+
+export function cambiaAviso(id: string, unidades: number | null): void {
+  escribe([ajustePorId('avisos', id, unidades)])
+}
+
+export function ahoraNo(t: L.Toca): void {
+  aplica([ajustePorId('aplazados', t.id, L.aplazarHasta(t, Date.now()))], `Vale, ${nombre(t.id)} más adelante`)
 }
 
 export function loTengo(id: string): void {

@@ -6,6 +6,7 @@ const vacio = (): Colecciones => Object.fromEntries(COLECCIONES.map((c) => [c, {
 const LARGA = new Set(['m-curry', 'm-aceite'])
 const info: L.InfoFn = (id) => ({ nombre: id.replace('m-', ''), zona: 'Otros', larga: LARGA.has(id) })
 const ahora = 1_800_000_000_000
+const infoU: L.InfoFn = (id) => (id === 'm-atun' ? { nombre: 'atún', zona: 'Otros', larga: false, u: 6, un: 'latas' } : info(id))
 
 function base(): Colecciones {
   const d = vacio()
@@ -103,6 +104,32 @@ describe('«La he hecho»', () => {
   })
 })
 
+describe('avisar antes de que se acabe', () => {
+  it('6 latas: a la lista cuando quedan 2, no antes; y no se marca agotado mientras quede una', () => {
+    const d = vacio()
+    d.despensa['m-atun'] = { nombre: 'atún', zona: 'Otros', estado: 'tengo', unidades: 1, fecha: 1 }
+    const aplica = (c: L.Cambio[]) => { for (const x of c) (d[x.col] as Record<string, unknown>)[x.id] = x.data }
+    const una = L.unaUnidad('m-atun', infoU)
+    for (let i = 0; i < 3; i++) aplica(L.gasta('m-atun', una, d, infoU, ahora).cambios)
+    expect(d.lista['m-atun']).toBeUndefined() // quedan 3
+    const r = L.gasta('m-atun', una, d, infoU, ahora)
+    aplica(r.cambios)
+    expect(r.añadido).toBe(true)
+    expect(d.lista['m-atun'].nota).toBe('te quedan 2 latas')
+    aplica(L.gasta('m-atun', una, d, infoU, ahora).cambios)
+    expect(d.despensa['m-atun'].estado).toBe('tengo') // queda 1
+    const fin = L.gasta('m-atun', una, d, infoU, ahora)
+    expect(fin.acabado).toBe(true)
+  })
+
+  it('se puede pedir más margen en la ficha', () => {
+    const d = vacio()
+    d.ajustes.avisos = { porId: { 'm-atun': 3 } }
+    expect(L.quedaPoco('m-atun', 3 / 6, d, infoU)).toBe(true)
+    expect(L.quedaPoco('m-atun', 4 / 6, d, infoU)).toBe(false)
+  })
+})
+
 describe('con lo que tengo', () => {
   it('«No tengo» lo agota, lo añade y la receta deja de estar lista', () => {
     const d = base()
@@ -127,15 +154,30 @@ describe('terminar compra y costumbre', () => {
     expect(c.some((x) => x.id === 'm-pan')).toBe(false)
   })
 
-  it('propone lo que compras cada semana cuando ya toca', () => {
+  it('aprende cada cuánto gastas algo y lo propone cuando calcula que queda poco', () => {
     const d = base()
     d.compras = {
       a: { fecha: '2026-11-01', total: 1, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 1, importe: 1 }] },
-      b: { fecha: '2026-11-08', total: 1, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 1, importe: 1 }] },
-      c: { fecha: '2026-11-15', total: 1, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 1, importe: 1 }] },
+      b: { fecha: '2026-11-08', total: 1, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 2, importe: 2 }] },
+      c: { fecha: '2026-11-22', total: 1, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 1, importe: 1 }] },
     }
-    expect(L.costumbre(d, Date.parse('2026-11-20'))).toEqual([])
-    expect(L.costumbre(d, Date.parse('2026-11-23'))[0]).toMatchObject({ id: 'm-leche', cada: 7 })
+    // un envase dura 7 días; compró 1 el 22: con un tercio por avisar, toca hacia el 27
+    expect(L.creoQueToca(d, info, Date.parse('2026-11-25'))).toEqual([])
+    const t = L.creoQueToca(d, info, Date.parse('2026-11-28'))
+    expect(t[0]).toMatchObject({ id: 'm-leche', por: 'ritmo' })
+    // «Aún tengo» lo aparta unos días
+    d.ajustes.aplazados = { porId: { 'm-leche': L.aplazarHasta(t[0], Date.parse('2026-11-28')) } }
+    expect(L.creoQueToca(d, info, Date.parse('2026-11-29'))).toEqual([])
+    expect(L.creoQueToca(d, info, Date.parse('2026-12-02')).length).toBe(1)
+  })
+
+  it('lo que se acabó o queda poco y no está en la lista sale para revisar', () => {
+    const d = base()
+    d.despensa['m-atun'] = { nombre: 'atún', zona: 'Otros', estado: 'tengo', unidades: 2 / 6, fecha: ahora }
+    d.despensa['m-pan'] = { nombre: 'pan', zona: 'Otros', estado: 'agotado', unidades: 0, fecha: ahora }
+    const t = L.creoQueToca(d, infoU, ahora + 1000)
+    expect(t.map((x) => x.id)).toEqual(['m-pan', 'm-atun'])
+    expect(t[1].texto).toBe('Te quedan 2 latas')
   })
 })
 

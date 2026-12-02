@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'preact/hooks'
 import { Añadir } from '../components/Añadir'
 import { Dialogo, Vacio } from '../components/comunes'
-import { añadir, añadirVarios, cambiaItem, dudasPendientes, nombre, quitarDeLista, terminarCompra } from '../lib/acciones'
+import { ahoraNo, añadir, añadirVarios, cambiaItem, dudasPendientes, info, nombre, quitarDeLista, terminarCompra } from '../lib/acciones'
 import { enlaceMercadona } from '../lib/catalogo'
-import { costumbre, vetado } from '../lib/logica'
+import { creoQueToca, vetado, type Toca } from '../lib/logica'
 import { datos } from '../lib/store'
 import { encaja, palabras } from '../lib/texto'
 import { toast } from '../lib/toast'
@@ -53,6 +53,46 @@ function Fila({ id, it, online }: { id: string; it: ItemLista; online: boolean }
   )
 }
 
+/** Lo que la app cree que hay que comprar (despensa y ritmo de gasto): lo revisa el usuario. */
+function CreoQueToca({ toca }: { toca: Toca[] }) {
+  const [abierto, setAbierto] = useState(true)
+  return (
+    <section class="caja toca">
+      <button class="toca-cabeza" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <span>
+          <b>Creo que ya toca comprar</b> <span class="nota-gris">({toca.length}) · revísalo</span>
+        </span>
+        <span aria-hidden="true">{abierto ? '▲' : '▼'}</span>
+      </button>
+      {abierto && (
+        <>
+          <ul class="items">
+            {toca.map((t) => (
+              <li key={t.id} class="item">
+                <button class="item-texto" onClick={() => navigate('/producto/' + encodeURIComponent(t.id))}>
+                  <span class="item-nombre">{nombre(t.id)}</span>
+                  <span class="item-nota">{t.texto}</span>
+                </button>
+                <button class="mini fuerte" onClick={() => añadir(t.id, 'auto')}>
+                  Añadir
+                </button>
+                <button class="mini" onClick={() => ahoraNo(t)}>
+                  {t.por === 'ritmo' ? 'Aún tengo' : 'Ahora no'}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {toca.length > 1 && (
+            <button class="boton suave" onClick={() => añadirVarios(toca.map((t) => t.id), 'auto')}>
+              Añadir todo
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
 export function Lista() {
   const d = datos.value
   const [q, setQ] = useState('')
@@ -66,7 +106,7 @@ export function Lista() {
   const zonas = ordenZonas()
   const porZona = (z: string) => pendientes.filter(([, it]) => (zonas.includes(it.zona) ? it.zona : 'Otros') === z).sort((a, b2) => a[1].nombre.localeCompare(b2[1].nombre, 'es'))
   const habituales = Object.keys(d.habituales).filter((id) => !(d.lista[id] && !d.lista[id].cogido) && !vetado(id, d))
-  const toca = useMemo(() => costumbre(d, Date.now()), [d.compras, d.lista, d.despensa, d.emparejados])
+  const toca = useMemo(() => creoQueToca(d, info, Date.now()), [d.compras, d.lista, d.despensa, d.emparejados, d.ajustes, d.gustos])
   const dudas = dudasPendientes()
   const totalPend = items.filter(([, it]) => !it.cogido).length
 
@@ -102,18 +142,10 @@ export function Lista() {
         </button>
       )}
 
-      {!q && (habituales.length > 0 || toca.length > 0) && (
+      {!q && toca.length > 0 && <CreoQueToca toca={toca} />}
+
+      {!q && habituales.length > 0 && (
         <div class="chips-zona">
-          {toca.length > 0 && (
-            <div class="chips">
-              <span class="chips-titulo">Te suele tocar</span>
-              {toca.map((t) => (
-                <button key={t.id} class="chip" title={`Lo compras cada ${t.cada} días; hace ${t.hace}`} onClick={() => añadir(t.id, 'habitual')}>
-                  ＋ {nombre(t.id)}
-                </button>
-              ))}
-            </div>
-          )}
           {habituales.length > 0 && (
             <div class="chips">
               <span class="chips-titulo">Lo de siempre</span>

@@ -11,6 +11,8 @@ export interface ProdCat {
   g: string | null // slug para el enlace
   l: 0 | 1 // dura meses (despensa larga)
   nuevo: 0 | 1
+  u?: number // unidades por envase (6 latas), solo si son 2 o más
+  un?: string // nombre de esas unidades («latas»)
 }
 
 export interface ItemLista {
@@ -114,7 +116,7 @@ export interface Colecciones {
   hechas: Record<string, Hecha>
   valoraciones: Record<string, Valoracion>
   plan: Record<string, { recetas: string[]; fecha: number }>
-  ajustes: Record<string, { orden?: string[] }>
+  ajustes: Record<string, { orden?: string[]; porId?: Record<string, number> }> // zonas · avisos (unidades) · aplazados (hasta cuándo)
   emparejados: Record<string, Emparejado>
   recetas: Record<string, Receta>
   revisados: Record<string, Revisado>

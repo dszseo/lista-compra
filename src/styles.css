@@ -243,3 +243,13 @@ h3 { font-size: 1.05rem; margin: 18px 0 8px; }
 .fila-ticket { display: flex; gap: 10px; align-items: baseline; margin: 0; padding: 6px 0; border-top: 1px solid var(--linea); font-variant-numeric: tabular-nums; }
 .fila-ticket .nota-gris { flex: 1; }
 .pregunta-queda { display: flex; align-items: center; gap: 4px; font-size: .88rem; color: var(--sal); font-weight: 600; white-space: nowrap; }
+
+/* «Creo que ya toca» y avisos por unidades */
+.mini.fuerte { border-color: var(--verde); color: var(--verde); }
+.toca { border-left: 4px solid var(--verde); }
+.toca-cabeza { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0 0 6px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.toca .item { gap: 6px; }
+.aviso-uds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.item.con-botones { flex-wrap: wrap; }
+.item.con-botones .item-texto { flex: 1 1 100%; }
+.botones-item { display: flex; gap: 6px; margin-left: auto; }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Vacio, cuanto } from '../components/comunes'
-import { añadir, cambiaItem, gusto, habitual, info, loTengo, quitarDeLista, quitarDespensa, seAcabo } from '../lib/acciones'
+import { añadir, cambiaAviso, cambiaItem, gastaUna, gusto, habitual, info, loTengo, quedaPoco, quitarDeLista, quitarDespensa, seAcabo } from '../lib/acciones'
 import { enlaceMercadona, foto, prod } from '../lib/catalogo'
-import { compradosMap, ultimoPrecio } from '../lib/logica'
+import { avisoUnidades, comprasPorProducto, compradosMap, nombreUnidad, ritmo, textoQuedan, ultimoPrecio } from '../lib/logica'
 import { api, bd, config, datos } from '../lib/store'
 import { euros, textoPlano } from '../lib/texto'
 import { ZONAS } from '../lib/tipos'
@@ -45,6 +45,35 @@ function useDetalle(pid: string | null) {
   return det
 }
 
+/** «Avísame cuando queden: N»: a la lista cuando quedan tantas (por defecto, un tercio). */
+function Aviso({ id, u, un }: { id: string; u: number; un: string }) {
+  const d = datos.value
+  const n = avisoUnidades(id, d, info) ?? 1
+  const propio = d.ajustes.avisos?.porId?.[id] != null
+  return (
+    <p class="meta aviso-uds">
+      <span>
+        Viene{u === 1 ? '' : 'n'} {u} {un}. Avísame cuando {n === 1 ? 'quede' : 'queden'}{' '}
+      </span>
+      <span class="cantidad">
+        <button aria-label="Una menos" disabled={n <= 1} onClick={() => cambiaAviso(id, n - 1)}>
+          −
+        </button>
+        <span class="num">{n}</span>
+        <button aria-label="Una más" disabled={n >= u - 1} onClick={() => cambiaAviso(id, n + 1)}>
+          +
+        </button>
+      </span>
+      <span> {nombreUnidad(un, n)}</span>
+      {propio && (
+        <button class="enlace-texto" onClick={() => cambiaAviso(id, null)}>
+          (lo normal)
+        </button>
+      )}
+    </p>
+  )
+}
+
 const MOTIVOS = ['Sabor', 'Textura', 'Precio', 'Se pone malo pronto', 'Demasiada sal', 'Otro']
 
 export function Producto({ id }: { id: string }) {
@@ -66,6 +95,9 @@ export function Producto({ id }: { id: string }) {
   const alergenos = textoPlano(det?.detalle?.nutrition_information?.allergens)
   const enRecetas = Object.entries(d.recetas).filter(([, r]) => r.ingredientes.some((x) => x.id === id))
   const alt = rev?.alternativa
+  const r = comprasPorProducto(d).get(id)
+  const rit = r ? ritmo(r) : null
+  const dura = rit ? Math.max(1, Math.round(rit.dias)) : null
 
   return (
     <div class="pantalla ficha">
@@ -148,7 +180,17 @@ export function Producto({ id }: { id: string }) {
       <div class="botones-fila">
         {desp?.estado === 'tengo' ? (
           <>
-            <span class="estado">Lo tienes{cuanto(desp.unidades) ? ` (${cuanto(desp.unidades)})` : ''}</span>
+            <span class="estado">Lo tienes{textoQuedan(id, desp.unidades, info) ? ` (${textoQuedan(id, desp.unidades, info)})` : cuanto(desp.unidades) ? ` (${cuanto(desp.unidades)})` : ''}</span>
+            {desp.unidades != null && (
+              <button class="boton" onClick={() => gastaUna(id)}>
+                −1
+              </button>
+            )}
+            {!(enLista && !enLista.cogido) && (
+              <button class="boton" onClick={() => quedaPoco(id)}>
+                Queda poco
+              </button>
+            )}
             <button class="boton" onClick={() => seAcabo(id)}>
               Se ha acabado
             </button>
@@ -167,6 +209,8 @@ export function Producto({ id }: { id: string }) {
           </button>
         )}
       </div>
+      {i.u && i.u >= 2 && !i.larga && <Aviso id={id} u={i.u} un={i.un || 'ud.'} />}
+      {dura && <p class="meta">Por tus tickets, un envase te dura unos {dura} días.</p>}
       {i.larga && <p class="nota-gris">Dura meses: las cenas no lo descuentan y, si no sé si te queda, te pregunto.</p>}
 
       <h3>¿Te gusta?</h3>
