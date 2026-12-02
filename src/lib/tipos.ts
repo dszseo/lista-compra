@@ -90,8 +90,9 @@ export interface Duda {
 
 export interface Emparejado {
   ticket: string
-  id: string // 'm123' o 'ignorar'
+  id: string // 'm123', 'ignorar' o 't-…' (producto suelto que no está en la tienda online)
   nombre?: string
+  zona?: string
 }
 
 export interface Valoracion {

@@ -261,6 +261,11 @@ export function lineasGasto(d: Colecciones, info: InfoFn): LineaGasto[] {
         const du = Object.values(d.dudas).find((x) => x.compra === cid && x.ticket === l.nombre)
         const e = du && d.emparejados[du.emparejado]
         if (e?.id === 'ignorar') continue
+        // producto suelto (no está en la tienda online): nombre y zona propios
+        if (e?.id.startsWith('t-')) {
+          res.push({ id: null, nombre: e.nombre || l.nombre, zona: e.zona || 'Otros', importe: l.importe, fecha: c.fecha, compra: cid, tienda: c.tienda || 'Mercadona' })
+          continue
+        }
         if (e?.id) id = e.id
       }
       res.push({ id, nombre: id ? info(id).nombre : l.nombre, zona: id ? info(id).zona : l.zona || 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid, tienda: c.tienda || 'Mercadona' })
