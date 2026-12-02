@@ -268,7 +268,7 @@ export function lineasGasto(d: Colecciones, info: InfoFn): LineaGasto[] {
         }
         if (e?.id) id = e.id
       }
-      res.push({ id, nombre: id ? info(id).nombre : l.nombre, zona: id ? info(id).zona : l.zona || 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid, tienda: c.tienda || 'Mercadona' })
+      res.push({ id, nombre: id ? info(id).nombre : l.producto || l.nombre, zona: id ? info(id).zona : l.zona || 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid, tienda: c.tienda || 'Mercadona' })
     }
   }
   return res
