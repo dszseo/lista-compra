@@ -138,3 +138,20 @@ describe('terminar compra y costumbre', () => {
     expect(L.costumbre(d, Date.parse('2026-11-23'))[0]).toMatchObject({ id: 'm-leche', cada: 7 })
   })
 })
+
+describe('gasto', () => {
+  it('suma por mes y semana, y por zona con las dudas resueltas', () => {
+    const d = vacio()
+    d.compras = {
+      'a': { fecha: '2026-12-02', total: 10, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 2, importe: 4 }, { nombre: 'COLA', cantidad: 1, importe: 6 }] },
+      'b': { fecha: '2026-11-28', total: 5, lineas: [{ id: 'm-leche', nombre: 'LECHE', cantidad: 1, importe: 5 }] },
+    }
+    d.dudas = { x: { compra: 'a', ticket: 'COLA', cantidad: 1, importe: 6, candidatos: [], emparejado: 'cola' } }
+    d.emparejados = { cola: { ticket: 'COLA', id: 'm-cola' } }
+    const zinfo: L.InfoFn = (id) => ({ nombre: id, zona: id === 'm-cola' ? 'Bebidas' : 'Leche', larga: false })
+    expect(L.gastoPorPeriodo(d, 'mes')).toEqual([{ clave: '2026-12', total: 10, compras: 1 }, { clave: '2026-11', total: 5, compras: 1 }])
+    expect(L.gastoPorPeriodo(d, 'semana').map((x) => x.clave)).toEqual(['2026-11-30', '2026-11-23'])
+    expect(L.agrupa(L.lineasGasto(d, zinfo), (l) => l.zona)).toEqual([{ clave: 'Leche', total: 9, veces: 2 }, { clave: 'Bebidas', total: 6, veces: 1 }])
+    expect(L.ultimoPrecio('m-leche', d)).toEqual({ precio: 2, porKg: false, fecha: '2026-12-02' })
+  })
+})

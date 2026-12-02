@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Vacio, cuanto } from '../components/comunes'
 import { añadir, cambiaItem, gusto, habitual, info, loTengo, quitarDeLista, quitarDespensa, seAcabo } from '../lib/acciones'
 import { enlaceMercadona, foto, prod } from '../lib/catalogo'
-import { compradosMap } from '../lib/logica'
+import { compradosMap, ultimoPrecio } from '../lib/logica'
 import { api, bd, config, datos } from '../lib/store'
 import { euros, textoPlano } from '../lib/texto'
 import { ZONAS } from '../lib/tipos'
@@ -58,6 +58,7 @@ export function Producto({ id }: { id: string }) {
   const desp = d.despensa[id]
   const g = d.gustos[id]
   const comprado = compradosMap(d).get(id)
+  const pagado = ultimoPrecio(id, d)
   const url = enlaceMercadona(id)
   const fotos = (det?.detalle?.photos || []).map((f) => f.regular)
   const principal = fotos[0] || foto(p, 600)
@@ -210,6 +211,7 @@ export function Producto({ id }: { id: string }) {
         </div>
       )}
 
+      {pagado && <p class="meta">La última vez lo pagaste a {euros(pagado.precio)}{pagado.porKg ? '/kg' : ''} ({pagado.fecha.split('-').reverse().join('/')}).</p>}
       {comprado && <p class="meta">Comprado {comprado.veces} {comprado.veces === 1 ? 'vez' : 'veces'}; la última, el {new Date(comprado.ultima).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.</p>}
       {enRecetas.length > 0 && (
         <>

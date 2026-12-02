@@ -231,3 +231,14 @@ h3 { font-size: 1.05rem; margin: 18px 0 8px; }
 
 .bienvenida { padding-top: 12vh; text-align: center; justify-items: center; }
 .bienvenida form { display: grid; gap: 10px; width: 100%; max-width: 420px; }
+
+/* Gasto */
+.icono.euro { font-weight: 700; font-size: 1.15rem; }
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.barra-fila { width: 100%; border: 0; background: none; padding: 0; text-align: left; display: grid; gap: 4px; }
+.barra-fila:disabled { cursor: default; color: inherit; opacity: 1; }
+.barra-texto { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.barra-fondo { height: 10px; background: var(--papel-2); border-radius: 99px; overflow: hidden; }
+.barra-relleno { display: block; height: 100%; background: var(--verde); border-radius: 99px; }
+.fila-ticket { display: flex; gap: 10px; align-items: baseline; margin: 0; padding: 6px 0; border-top: 1px solid var(--linea); font-variant-numeric: tabular-nums; }
+.fila-ticket .nota-gris { flex: 1; }

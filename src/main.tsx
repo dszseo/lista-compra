@@ -10,6 +10,7 @@ import { Despensa } from './routes/Despensa'
 import { Mis } from './routes/Mis'
 import { Dudas } from './routes/Dudas'
 import { Ajustes } from './routes/Ajustes'
+import { Gasto } from './routes/Gasto'
 import { Bienvenida, Config } from './routes/Config'
 import { arrancaSync, cargado, carga, config } from './lib/store'
 import { cargaCatalogo } from './lib/catalogo'
@@ -33,6 +34,7 @@ const rutas = [
   { pattern: '/mis', component: Mis },
   { pattern: '/dudas', component: Dudas },
   { pattern: '/ajustes', component: Ajustes },
+  { pattern: '/gasto', component: Gasto },
 ]
 
 function App() {

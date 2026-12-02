@@ -246,3 +246,72 @@ export function vecesHecha(rid: string, d: Colecciones): { veces: number; ultima
   }
   return { veces, ultima }
 }
+
+// ---------- gasto (de los tickets) ----------
+export interface LineaGasto { id: string | null; nombre: string; zona: string; importe: number; fecha: string; compra: string }
+
+/** Todas las líneas de los tickets con su producto (si se sabe) y su zona. Las dudas
+ *  ya resueltas en la app cuentan con el producto elegido; las «no apuntar», fuera. */
+export function lineasGasto(d: Colecciones, info: InfoFn): LineaGasto[] {
+  const res: LineaGasto[] = []
+  for (const [cid, c] of Object.entries(d.compras)) {
+    for (const l of c.lineas) {
+      let id = l.id || null
+      if (!id) {
+        const du = Object.values(d.dudas).find((x) => x.compra === cid && x.ticket === l.nombre)
+        const e = du && d.emparejados[du.emparejado]
+        if (e?.id === 'ignorar') continue
+        if (e?.id) id = e.id
+      }
+      res.push({ id, nombre: id ? info(id).nombre : l.nombre, zona: id ? info(id).zona : 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid })
+    }
+  }
+  return res
+}
+
+/** Lunes de la semana de una fecha AAAA-MM-DD. */
+export function lunes(fecha: string): string {
+  const t = new Date(fecha + 'T12:00:00Z')
+  const dia = (t.getUTCDay() + 6) % 7
+  t.setUTCDate(t.getUTCDate() - dia)
+  return t.toISOString().slice(0, 10)
+}
+
+export function clavePeriodo(fecha: string, tipo: 'mes' | 'semana'): string {
+  return tipo === 'mes' ? fecha.slice(0, 7) : lunes(fecha)
+}
+
+const redondea = (n: number) => Math.round(n * 100) / 100
+
+export function gastoPorPeriodo(d: Colecciones, tipo: 'mes' | 'semana'): { clave: string; total: number; compras: number }[] {
+  const m = new Map<string, { total: number; compras: number }>()
+  for (const c of Object.values(d.compras)) {
+    const k = clavePeriodo(c.fecha, tipo)
+    const a = m.get(k) || { total: 0, compras: 0 }
+    m.set(k, { total: a.total + c.total, compras: a.compras + 1 })
+  }
+  return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([clave, v]) => ({ clave, total: redondea(v.total), compras: v.compras }))
+}
+
+export function agrupa(lineas: LineaGasto[], por: (l: LineaGasto) => string): { clave: string; total: number; veces: number }[] {
+  const m = new Map<string, { total: number; veces: number }>()
+  for (const l of lineas) {
+    const k = por(l)
+    const a = m.get(k) || { total: 0, veces: 0 }
+    m.set(k, { total: a.total + l.importe, veces: a.veces + 1 })
+  }
+  return [...m.entries()].map(([clave, v]) => ({ clave, total: redondea(v.total), veces: v.veces })).sort((a, b) => b.total - a.total)
+}
+
+/** Lo último que pagaste por un producto (precio por unidad o por kilo). */
+export function ultimoPrecio(id: string, d: Colecciones): { precio: number; porKg: boolean; fecha: string } | null {
+  let mejor: { precio: number; porKg: boolean; fecha: string } | null = null
+  for (const c of Object.values(d.compras)) {
+    for (const l of c.lineas) {
+      if (l.id !== id) continue
+      if (mejor && mejor.fecha >= c.fecha) continue
+      mejor = l.kg ? { precio: redondea(l.importe / l.kg), porKg: true, fecha: c.fecha } : { precio: redondea(l.importe / (l.cantidad || 1)), porKg: false, fecha: c.fecha }
+    }
+  }
+  return mejor
+}
