@@ -135,7 +135,8 @@ export function Cenas() {
           <p class="nota-gris">Con lo que hay en la despensa. Si algo no lo tienes, pulsa «No tengo» o «No»: va a la lista y quito las cenas que lo llevan.</p>
           {(() => {
             const ya = conFaltan.filter((c) => c.faltan.length === 0)
-            const una = conFaltan.filter((c) => c.faltan.length === 1)
+            // solo si lo demás lo tienes: una cena de un solo producto que te falta no «le falta una cosa», le falta entera
+            const una = conFaltan.filter((c) => c.faltan.length === 1 && c.r.ingredientes.length > 1)
             return (
               <>
                 <section class="zona">
