@@ -33,7 +33,18 @@ export function Ingredientes({ rec, conBotones }: { rec: Receta; conBotones: boo
               {ing.nombre}
               {ing.texto && <span class="ing-texto"> · {ing.texto}</span>}
             </button>
-            {conBotones && (e === 'tengo' || e === 'quizas') && (
+            {conBotones && e === 'quizas' && (
+              <span class="pregunta-queda">
+                ¿Te queda?
+                <button class="mini" onClick={() => loTengo(ing.id)}>
+                  Sí
+                </button>
+                <button class="mini" onClick={() => seAcabo(ing.id, 'No tienes')}>
+                  No
+                </button>
+              </span>
+            )}
+            {conBotones && e === 'tengo' && (
               <button class="mini" onClick={() => seAcabo(ing.id, 'No tienes')}>
                 No tengo
               </button>
@@ -121,17 +132,26 @@ export function Cenas() {
 
       {filtro === 'tengo' ? (
         <>
-          <p class="nota-gris">Con lo que hay en la despensa. Si algo marcado ✓ o ? no lo tienes, pulsa «No tengo»: va a la lista y quito las cenas que lo llevan.</p>
-          {(['ya', 'una'] as const).map((grupo) => {
-            const ys = conFaltan.filter((c) => (grupo === 'ya' ? c.faltan.length === 0 : c.faltan.length === 1))
+          <p class="nota-gris">Con lo que hay en la despensa. Si algo no lo tienes, pulsa «No tengo» o «No»: va a la lista y quito las cenas que lo llevan.</p>
+          {(() => {
+            const ya = conFaltan.filter((c) => c.faltan.length === 0)
+            const una = conFaltan.filter((c) => c.faltan.length === 1)
             return (
-              <section key={grupo} class="zona">
-                <h2>{grupo === 'ya' ? 'Puedes hacerla ya' : 'Te falta una cosa'}</h2>
-                {!ys.length && <Vacio>{grupo === 'ya' ? 'Ninguna con todo en casa.' : 'Ninguna a la que le falte solo una cosa.'}</Vacio>}
-                {ys.map(({ id, r }) => tarjeta(id, r, <Ingredientes rec={r} conBotones />))}
-              </section>
+              <>
+                <section class="zona">
+                  <h2>Puedes hacerla ya</h2>
+                  {!ya.length && <Vacio>Con lo que hay en la despensa no sale ninguna. Mira abajo las que salen comprando una sola cosa.</Vacio>}
+                  {ya.map(({ id, r }) => tarjeta(id, r, <Ingredientes rec={r} conBotones />))}
+                </section>
+                {una.length > 0 && (
+                  <details class="ocultas">
+                    <summary>Comprando una sola cosa ({una.length})</summary>
+                    {una.map(({ id, r, faltan }) => tarjeta(id, r, <p class="nota-gris">Te falta: {faltan[0].nombre}</p>))}
+                  </details>
+                )}
+              </>
             )
-          })}
+          })()}
         </>
       ) : (
         <>
