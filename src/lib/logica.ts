@@ -248,7 +248,7 @@ export function vecesHecha(rid: string, d: Colecciones): { veces: number; ultima
 }
 
 // ---------- gasto (de los tickets) ----------
-export interface LineaGasto { id: string | null; nombre: string; zona: string; importe: number; fecha: string; compra: string }
+export interface LineaGasto { id: string | null; nombre: string; zona: string; importe: number; fecha: string; compra: string; tienda: string }
 
 /** Todas las líneas de los tickets con su producto (si se sabe) y su zona. Las dudas
  *  ya resueltas en la app cuentan con el producto elegido; las «no apuntar», fuera. */
@@ -263,7 +263,7 @@ export function lineasGasto(d: Colecciones, info: InfoFn): LineaGasto[] {
         if (e?.id === 'ignorar') continue
         if (e?.id) id = e.id
       }
-      res.push({ id, nombre: id ? info(id).nombre : l.nombre, zona: id ? info(id).zona : 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid })
+      res.push({ id, nombre: id ? info(id).nombre : l.nombre, zona: id ? info(id).zona : l.zona || 'Sin identificar', importe: l.importe, fecha: c.fecha, compra: cid, tienda: c.tienda || 'Mercadona' })
     }
   }
   return res

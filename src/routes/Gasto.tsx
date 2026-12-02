@@ -48,6 +48,7 @@ export function Gasto() {
   const actual = elegido && periodos.some((p) => p.clave === elegido) ? elegido : periodos[0]?.clave
   const delPeriodo = lineas.filter((l) => clavePeriodo(l.fecha, tipo) === actual)
   const zonas = agrupa(delPeriodo, (l) => l.zona)
+  const tiendas = agrupa(delPeriodo, (l) => l.tienda)
   const productos = agrupa(delPeriodo, (l) => l.id || 't:' + l.nombre)
   const totalPeriodo = periodos.find((p) => p.clave === actual)
   const tickets = Object.entries(d.compras).filter(([, c]) => clavePeriodo(c.fecha, tipo) === actual).sort((a, b) => b[1].fecha.localeCompare(a[1].fecha))
@@ -85,6 +86,12 @@ export function Gasto() {
           <h3>
             {etiqueta(actual!, tipo)}: {euros(totalPeriodo.total)}
           </h3>
+          {tiendas.length > 1 && (
+            <>
+              <p class="nota-gris">Por tiendas</p>
+              <Barras filas={tiendas.map((z) => ({ clave: z.clave, texto: z.clave, total: z.total }))} max={tiendas[0]?.total || 0} />
+            </>
+          )}
           <p class="nota-gris">Por zonas de la tienda</p>
           <Barras filas={zonas.map((z) => ({ clave: z.clave, texto: z.clave, total: z.total }))} max={zonas[0]?.total || 0} />
         </section>
@@ -121,7 +128,7 @@ export function Gasto() {
           {tickets.map(([cid, c]) => (
             <p key={cid} class="fila-ticket">
               <span>{c.fecha.split('-').reverse().join('/')}</span>
-              <span class="nota-gris">{c.lineas.length} productos</span>
+              <span class="nota-gris">{c.tienda || 'Mercadona'} · {c.lineas.length} productos</span>
               <b>{euros(c.total)}</b>
             </p>
           ))}

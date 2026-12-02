@@ -73,8 +73,9 @@ export interface Revisado {
 
 export interface Compra {
   fecha: string
+  tienda?: string // Mercadona si no pone nada
   total: number
-  lineas: { id?: string; nombre: string; producto?: string; cantidad: number; kg?: number; importe: number }[]
+  lineas: { id?: string; nombre: string; producto?: string; cantidad: number; kg?: number; importe: number; zona?: string }[]
 }
 
 export interface Duda {
