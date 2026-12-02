@@ -108,6 +108,19 @@ export interface Hecha {
   fecha: number
 }
 
+/** Avisos semanales del Mercadona (los escribe el VPS cada domingo; sin precios). */
+export interface AvisoSemana {
+  fecha: string
+  novedadesTotal?: number
+  items: { tipo: 'quitado' | 'vuelto' | 'cambiado' | 'novedad'; id: string; nombre: string; texto: string; alternativas?: { id: string; nombre: string }[] }[]
+}
+
+/** «Cuéntame qué comes»: texto libre, cuando se acuerde (lo repaso yo cada cierto tiempo). */
+export interface Comido {
+  texto: string
+  fecha: number
+}
+
 export interface Colecciones {
   lista: Record<string, ItemLista>
   despensa: Record<string, ItemDespensa>
@@ -118,6 +131,8 @@ export interface Colecciones {
   plan: Record<string, { recetas: string[]; fecha: number }>
   ajustes: Record<string, { orden?: string[]; porId?: Record<string, number> }> // zonas · avisos (unidades) · aplazados (hasta cuándo)
   emparejados: Record<string, Emparejado>
+  comido: Record<string, Comido>
+  avisos: Record<string, AvisoSemana>
   recetas: Record<string, Receta>
   revisados: Record<string, Revisado>
   compras: Record<string, Compra>
@@ -127,12 +142,12 @@ export interface Colecciones {
 export type Col = keyof Colecciones
 
 export const COLECCIONES: Col[] = [
-  'lista', 'despensa', 'gustos', 'habituales', 'hechas', 'valoraciones', 'plan', 'ajustes', 'emparejados',
-  'recetas', 'revisados', 'compras', 'dudas',
+  'lista', 'despensa', 'gustos', 'habituales', 'hechas', 'valoraciones', 'plan', 'ajustes', 'emparejados', 'comido',
+  'recetas', 'revisados', 'compras', 'dudas', 'avisos',
 ]
 
 /** Las que escribe el móvil (las demás las escribe el servidor). */
-export const DEL_USUARIO: Col[] = ['lista', 'despensa', 'gustos', 'habituales', 'hechas', 'valoraciones', 'plan', 'ajustes', 'emparejados']
+export const DEL_USUARIO: Col[] = ['lista', 'despensa', 'gustos', 'habituales', 'hechas', 'valoraciones', 'plan', 'ajustes', 'emparejados', 'comido']
 
 /** Orden por defecto de las zonas (como se recorre una tienda); se cambia en Ajustes. */
 export const ZONAS = [

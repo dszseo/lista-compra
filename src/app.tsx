@@ -14,7 +14,7 @@ const TABS = [
   { path: '/despensa', label: 'Despensa', icon: 'M5 4h14v16H5zM5 10h14M5 15h14M10 7h4' },
   { path: '/mis', label: 'Mis productos', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z' },
 ]
-const TITULOS: Record<string, string> = { '/': 'Lista', '/cenas': 'Cenas', '/catalogo': 'Catálogo', '/despensa': 'Despensa', '/mis': 'Mis productos', '/plan': 'Plan', '/ajustes': 'Ajustes', '/dudas': 'Ticket', '/gasto': 'Gasto' }
+const TITULOS: Record<string, string> = { '/': 'Lista', '/cenas': 'Cenas', '/catalogo': 'Catálogo', '/despensa': 'Despensa', '/mis': 'Mis productos', '/plan': 'Plan', '/ajustes': 'Ajustes', '/dudas': 'Ticket', '/gasto': 'Gasto', '/mercadona': 'Mercadona', '/comido': 'Qué comes' }
 
 function useActualizar() {
   const [hay, setHay] = useState(false)
@@ -112,6 +112,11 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <h1>{TITULOS[raiz] ?? 'Lista compra'}</h1>
         {s.estado === 'sin-conexion' && <span class="sin-red" title="Los cambios se guardan y se envían al volver la cobertura">sin conexión</span>}
         {s.estado === 'clave' && <span class="sin-red">clave no válida</span>}
+        <button class="icono" aria-label="Cuéntame qué comes" onClick={() => loc.route('/comido')}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
         <button class="icono euro" aria-label="Lo que gastas" onClick={() => loc.route('/gasto')}>
           €
         </button>

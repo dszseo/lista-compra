@@ -253,3 +253,8 @@ h3 { font-size: 1.05rem; margin: 18px 0 8px; }
 .item.con-botones { flex-wrap: wrap; }
 .item.con-botones .item-texto { flex: 1 1 100%; }
 .botones-item { display: flex; gap: 6px; margin-left: auto; }
+
+.lista-tarjetas { display: grid; gap: 10px; }
+.item-texto.estatico { cursor: default; }
+.comido textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo, transparent); color: inherit; resize: vertical; }
+.item.con-botones .chips { flex: 1 1 100%; }

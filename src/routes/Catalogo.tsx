@@ -9,7 +9,7 @@ import { encaja, euros, palabras } from '../lib/texto'
 import { ZONAS } from '../lib/tipos'
 import { navigate } from '../router'
 
-function Tarjeta({ id, porque, sal }: { id: string; porque?: string; sal?: string }) {
+export function Tarjeta({ id, porque, sal }: { id: string; porque?: string; sal?: string }) {
   const d = datos.value
   const p = prod(id)
   const rev = d.revisados[id]
@@ -70,6 +70,11 @@ export function Catalogo() {
           ['todo', 'Todo el Mercadona'],
         ]}
       />
+      {!b.length && Object.keys(d.avisos).length > 0 && (
+        <button class="aviso enlace" onClick={() => navigate('/mercadona')}>
+          Novedades del Mercadona de cada semana →
+        </button>
+      )}
       {vista === 'rec' && (
         <>
           <p class="nota-gris">Lo menos malo de cada tipo, comprobado en la etiqueta. Lo que no te gusta no sale.</p>

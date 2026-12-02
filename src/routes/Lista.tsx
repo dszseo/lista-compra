@@ -9,6 +9,7 @@ import { encaja, palabras } from '../lib/texto'
 import { toast } from '../lib/toast'
 import { ZONAS, type ItemLista } from '../lib/tipos'
 import { navigate } from '../router'
+import { avisosSinVer } from './Mercadona'
 
 export function ordenZonas(): string[] {
   const o = datos.value.ajustes.zonas?.orden
@@ -108,6 +109,7 @@ export function Lista() {
   const habituales = Object.keys(d.habituales).filter((id) => !(d.lista[id] && !d.lista[id].cogido) && !vetado(id, d))
   const toca = useMemo(() => creoQueToca(d, info, Date.now()), [d.compras, d.lista, d.despensa, d.emparejados, d.ajustes, d.gustos])
   const dudas = dudasPendientes()
+  const av = avisosSinVer()
   const totalPend = items.filter(([, it]) => !it.cogido).length
 
   const compartir = async () => {
@@ -139,6 +141,12 @@ export function Lista() {
       {dudas.length > 0 && (
         <button class="aviso enlace" onClick={() => navigate('/dudas')}>
           Del último ticket no sé qué son {dudas.length === 1 ? '1 producto' : `${dudas.length} productos`}. Toca para decírmelo →
+        </button>
+      )}
+
+      {!q && av.semanas.length > 0 && (av.deLoTuyo > 0 || av.novedades > 0) && (
+        <button class="aviso enlace" onClick={() => navigate('/mercadona')}>
+          Mercadona: {[av.deLoTuyo ? `${av.deLoTuyo} ${av.deLoTuyo === 1 ? 'cambio' : 'cambios'} en lo tuyo` : '', av.novedades ? `${av.novedades} ${av.novedades === 1 ? 'novedad' : 'novedades'} de lo que sueles comprar` : ''].filter(Boolean).join(' · ')} →
         </button>
       )}
 
