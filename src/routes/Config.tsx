@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { cargaCatalogo } from '../lib/catalogo'
-import { api, guardaConfig, sincroniza, urlValida, type Config as C } from '../lib/store'
+import { api, borraLocal, config, guardaConfig, sincroniza, urlValida, type Config as C } from '../lib/store'
 import { navigate } from '../router'
 
 function decodifica(t: string): C | null {
@@ -27,6 +27,8 @@ async function prueba(c: C): Promise<string | null> {
 async function instala(c: C): Promise<string | null> {
   const err = await prueba(c)
   if (err) return err
+  // otro servidor: los datos del anterior no se mezclan ni se envían al nuevo
+  if (config.value && config.value.url !== c.url) await borraLocal()
   guardaConfig(c)
   await sincroniza()
   void cargaCatalogo()
@@ -36,14 +38,36 @@ async function instala(c: C): Promise<string | null> {
 /** #/config/<datos>: el enlace de configuración. El fragmento (#…) no sale del móvil. */
 export function Config({ datos }: { datos: string }) {
   const [error, setError] = useState<string | null>(null)
+  const c = decodifica(datos)
+  // Si la app ya está conectada a OTRO servidor, un enlace no la cambia sin preguntar:
+  // un enlace preparado por otra persona podría llevarse tus datos a su servidor.
+  const cambia = !!(c && config.value && config.value.url !== c.url)
+  const [confirmado, setConfirmado] = useState(false)
   useEffect(() => {
-    const c = decodifica(datos)
     if (!c) return setError('El enlace de configuración no es válido.')
+    if (cambia && !confirmado) return
     void instala(c).then((e) => {
       if (e) setError(e)
       else navigate('/', true)
     })
-  }, [datos])
+  }, [datos, confirmado])
+  if (c && cambia && !confirmado)
+    return (
+      <div class="pantalla bienvenida">
+        <h1>¿Cambiar de servidor?</h1>
+        <p class="aviso">
+          Este enlace conecta la app a <b>{new URL(c.url).host}</b>, que no es el servidor que usas ahora. Si no lo has pedido tú, no sigas: podría ser un enlace para llevarse tus datos.
+        </p>
+        <div class="botones-fila">
+          <button class="boton" onClick={() => navigate('/', true)}>
+            No, dejarlo como está
+          </button>
+          <button class="boton suave" onClick={() => setConfirmado(true)}>
+            Sí, cambiar
+          </button>
+        </div>
+      </div>
+    )
   return <div class="pantalla bienvenida">{error ? <p class="aviso">{error}</p> : <p>Configurando…</p>}</div>
 }
 
