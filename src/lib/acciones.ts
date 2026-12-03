@@ -73,6 +73,32 @@ export function cambiaItem(id: string, campos: Partial<ItemLista>): void {
   if (it) escribe([{ col: 'lista', id, data: { ...it, ...campos } }])
 }
 
+/**
+ * Vincula un producto escrito a mano (t-…) con el suyo del catálogo (m…): pasa su sitio en la
+ * lista, la despensa y «lo de siempre» al producto del Mercadona, que ya trae su enlace.
+ */
+export function vincular(desde: string, hacia: string): void {
+  if (desde === hacia || !hacia.startsWith('m')) return
+  const d = datos.value
+  const i = info(hacia)
+  const cambios: L.Cambio[] = []
+  const it = d.lista[desde]
+  if (it) {
+    const ya = d.lista[hacia]
+    const cantidad = ya && !ya.cogido ? ya.cantidad + it.cantidad : it.cantidad
+    cambios.push({ col: 'lista', id: hacia, data: { ...it, ...(ya && !ya.cogido ? ya : {}), nombre: i.nombre, zona: i.zona, cantidad } })
+    cambios.push({ col: 'lista', id: desde, data: null })
+  }
+  const de = d.despensa[desde]
+  if (de && !d.despensa[hacia]) cambios.push({ col: 'despensa', id: hacia, data: { ...de, nombre: i.nombre, zona: i.zona, larga: i.larga } })
+  if (de) cambios.push({ col: 'despensa', id: desde, data: null })
+  if (d.habituales[desde]) {
+    cambios.push({ col: 'habituales', id: hacia, data: { nombre: i.nombre, zona: i.zona } })
+    cambios.push({ col: 'habituales', id: desde, data: null })
+  }
+  aplica(cambios, `Vinculado: ${i.nombre}`)
+}
+
 export function quitarDeLista(id: string): void {
   aplica([{ col: 'lista', id, data: null }], `Quitado: ${nombre(id)}`)
 }

@@ -47,8 +47,8 @@ function mejor(texto: string, peso: (id: string) => number): string | null {
  * Intro añade la primera sugerencia. «Tal cual» apunta el texto si no está en el catálogo.
  * También sirve de buscador: `onQ` recibe lo escrito para filtrar la lista.
  */
-export function Añadir({ onQ, alAñadir, placeholder = 'Añadir: leche, huevos…' }: { onQ?: (q: string) => void; alAñadir?: (id: string, texto?: string) => void; placeholder?: string }) {
-  const [q, setQ] = useState('')
+export function Añadir({ onQ, alAñadir, placeholder = 'Añadir: leche, huevos…', inicial = '', sinTal = false }: { onQ?: (q: string) => void; alAñadir?: (id: string, texto?: string) => void; placeholder?: string; inicial?: string; sinTal?: boolean }) {
+  const [q, setQ] = useState(inicial)
   const [escuchando, setEscuchando] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const peso = usePeso()
@@ -112,7 +112,7 @@ export function Añadir({ onQ, alAñadir, placeholder = 'Añadir: leche, huevos�
         onSubmit={(e) => {
           e.preventDefault()
           if (sugerencias[0]) hecho(sugerencias[0])
-          else tal()
+          else if (!sinTal) tal()
         }}
       >
         <input
@@ -148,11 +148,14 @@ export function Añadir({ onQ, alAñadir, placeholder = 'Añadir: leche, huevos�
               </li>
             )
           })}
-          <li>
-            <button type="button" class={'tal' + (sugerencias.length ? '' : ' primera')} onClick={tal}>
-              ＋ «{q.trim()}» tal cual
-            </button>
-          </li>
+          {!sinTal && (
+            <li>
+              <button type="button" class={'tal' + (sugerencias.length ? '' : ' primera')} onClick={tal}>
+                ＋ «{q.trim()}» tal cual
+              </button>
+            </li>
+          )}
+          {sinTal && !sugerencias.length && <li class="nota-gris">No encuentro nada con «{q.trim()}». Prueba con otra palabra.</li>}
         </ul>
       )}
     </div>

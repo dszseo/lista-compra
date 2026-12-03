@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks'
 import { Añadir } from '../components/Añadir'
 import { Dialogo, Vacio } from '../components/comunes'
 import { ahoraNo, añadir, añadirVarios, cambiaItem, dudasPendientes, info, nombre, quitarDeLista, terminarCompra } from '../lib/acciones'
-import { enlaceMercadona } from '../lib/catalogo'
+import { buscarEnMercadona, enlaceMercadona } from '../lib/catalogo'
 import { creoQueToca, vetado, type Toca } from '../lib/logica'
 import { datos } from '../lib/store'
 import { encaja, palabras } from '../lib/texto'
@@ -45,6 +45,11 @@ function Fila({ id, it, online }: { id: string; it: ItemLista; online: boolean }
       {url && (
         <a class="ir" href={url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${it.nombre} en la tienda online`}>
           Abrir
+        </a>
+      )}
+      {online && !url && !it.cogido && (
+        <a class="ir" href={buscarEnMercadona(it.nombre)} target="_blank" rel="noopener noreferrer" aria-label={`Buscar ${it.nombre} en la tienda online`}>
+          Buscar
         </a>
       )}
       <button class="quitar" aria-label={`Quitar ${it.nombre}`} onClick={() => quitarDeLista(id)}>

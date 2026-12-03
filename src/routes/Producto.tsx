@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
+import { Añadir } from '../components/Añadir'
 import { Vacio, cuanto } from '../components/comunes'
-import { añadir, cambiaAviso, cambiaItem, gastaUna, gusto, habitual, info, loTengo, quedaPoco, quitarDeLista, quitarDespensa, seAcabo } from '../lib/acciones'
-import { enlaceMercadona, foto, prod } from '../lib/catalogo'
+import { añadir, cambiaAviso, cambiaItem, gastaUna, gusto, habitual, info, loTengo, quedaPoco, quitarDeLista, quitarDespensa, seAcabo, vincular } from '../lib/acciones'
+import { buscarEnMercadona, enlaceMercadona, foto, prod } from '../lib/catalogo'
 import { avisoUnidades, comprasPorProducto, compradosMap, nombreUnidad, ritmo, textoQuedan, ultimoPrecio } from '../lib/logica'
 import { api, bd, config, datos } from '../lib/store'
 import { euros, textoPlano } from '../lib/texto'
@@ -175,7 +176,30 @@ export function Producto({ id }: { id: string }) {
             Ver en el Mercadona
           </a>
         )}
+        {!url && !id.startsWith('m') && (
+          <a class="boton" href={buscarEnMercadona(i.nombre)} target="_blank" rel="noopener noreferrer">
+            Buscar en el Mercadona
+          </a>
+        )}
       </div>
+
+      {!id.startsWith('m') && (enLista || desp || d.habituales[id]) && (
+        <div class="caja">
+          <p>
+            <b>¿Cuál es del Mercadona?</b> Elígelo y queda vinculado: tendrá su enlace a la tienda para la compra online.
+          </p>
+          <Añadir
+            inicial={i.nombre}
+            sinTal
+            placeholder="Busca el producto…"
+            alAñadir={(mid) => {
+              if (!mid.startsWith('m')) return
+              vincular(id, mid)
+              navigate('/producto/' + encodeURIComponent(mid), true)
+            }}
+          />
+        </div>
+      )}
 
       <h3>En casa</h3>
       <div class="botones-fila">

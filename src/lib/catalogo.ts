@@ -59,6 +59,11 @@ export function enlaceMercadona(id: string): string | null {
   return `https://tienda.mercadona.es/product/${p.i}/${p.g || ''}`
 }
 
+/** Buscador de la tienda del Mercadona con un texto (para lo que no está vinculado a un producto). */
+export function buscarEnMercadona(texto: string): string {
+  return `https://tienda.mercadona.es/search-results?query=${encodeURIComponent(texto.trim())}`
+}
+
 /**
  * Busca en el catálogo. `peso` da prioridad (lo que ya compra, lo revisado…).
  * Devuelve ids con «m» delante.
